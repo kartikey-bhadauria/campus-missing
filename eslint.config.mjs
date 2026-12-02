@@ -1,18 +1,22 @@
-import { defineConfig, globalIgnores } from "eslint/config";
-import nextVitals from "eslint-config-next/core-web-vitals";
-import nextTs from "eslint-config-next/typescript";
+import tairlwindcss from '@tailwindcss/vite'
 
-const eslintConfig = defineConfig([
-  ...nextVitals,
-  ...nextTs,
-  // Override default ignores of eslint-config-next.
-  globalIgnores([
-    // Default ignores of eslint-config-next:
-    ".next/**",
-    "out/**",
-    "build/**",
-    "next-env.d.ts",
-  ]),
-]);
+/** @type {import('eslint').Linter} */
+const linter = {
+  rules: {
+    'no-console': 'warn',
+    'no-unused-vars': 'warn',
+    'react/jsx-no-useless-fragment': 'error',
+    'react/jsx-props-no-duplicates': 'error',
+    'import/order': ['error', { pathGroups: [{ pattern: '@/*', type: 'path', path: '@/*' }] }],
+  },
+  languageOptions: {
+    ecmaVersion: 2022,
+    sourceType: 'module',
+    parser: '@typescript-eslint/parser',
+    parserOptions: {
+      project: './tsconfig.json',
+    },
+  },
+}
 
-export default eslintConfig;
+export default linter
