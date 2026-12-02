@@ -1,0 +1,186 @@
+// Prisma Schema for Campus Missing
+// ================================
+// This schema defines the database structure for the Lost & Found Management System.
+//
+// Services used:
+// - MongoDB Atlas for persistent data storage
+// - Cloudinary for item photograph storage
+//
+// For production, set DATABASE_URL in .env file:
+// DATABASE_URL=mongodb+srv://username:password@cluster.mongodb.net/campus_missing
+//
+// Cloudinary credentials in .env:
+// CLOUDINARY_CLOUD_NAME=your_cloud_name
+// CLOUDINARY_API_KEY=your_api_key
+// CLOUDINARY_API_SECRET=your_api_secret
+
+generator client {
+  provider = "mongodb"
+  // The actual connection URI is set via DATABASE_URL environment variable
+}
+
+db {
+  provider = "mongodb"
+  uri = env("DATABASE_URL")
+}
+
+// ==============================
+// MODELS
+// ==============================
+
+// User model - Authentication and role management
+model User {
+  id        String   @id @default(uuid())
+  name      String?
+  email     String   @unique // Normalized, unique user email
+  password  String   // Hashed password
+  role      String   @default("student") // student, admin
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Relations
+  lostReports  LostReport[]
+  foundReports FoundReport[]
+  claims       Claim[]
+  notifications Notification[]
+}
+
+// Item model - Lost and found item reports
+model Item {
+  id          String   @id @default(uuid())
+  type        String   // "lost" or "found"
+  category    String   // e.g., electronics, clothing, books
+  itemName    String   // Name/description of the item
+  colour      String?  // Colour of the item
+  brand       String?  // Brand, if visible
+  model       String?  // Model number, if applicable
+  description String?  // Detailed description
+  valueRange  String?   // Approximate value range
+  status      String   @default("active") // active, archived, recovered, under_review, under_recovery
+  priority    String   @default("normal") // critical, important, normal
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Location info
+  campusArea  String?
+  building    String?
+  floor       String?
+  roomNumber  String?
+  landmark    String?
+
+  // Reporter/Finder
+  reporterId  String?   // User ID who reported
+  finderId    String?   // User ID who found it
+
+  // Relations
+  claims       Claim[]
+  matches      Match[]
+
+  // Indexes for performance
+  @@index([type, status, category])
+  @@index([campusArea])
+  @@index([building])
+}
+
+// Claim model - Ownership claims submitted by students
+model Claim {
+  id          String   @id @default(uuid())
+  studentId   String   // Student submitting the claim
+  itemId      String   // The item being claimed
+  claimType   String   // "ownership" or "found"
+  evidence    String?  // Confidential ownership evidence (private)
+  status      String   @default("pending") // pending, approved, rejected, cancelled
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  item        Item     @relation(fields: [itemId], references: [id])
+  student     User     @relation(fields: [studentId], references: [id])
+  auditLogs   AuditLog[]
+
+  // Indexes for uniqueness - prevent duplicate active claims
+  @@unique([studentId, itemId], "no_duplicate_active_claims", 
+    map: "idx_no_duplicate_active_claims",
+    skip: { status: "cancelled" })
+}
+
+// Match model - Smart matching engine suggestions
+model Match {
+  id          String   @id @default(uuid())
+  itemId      String   // The item involved in the match
+  score       Integer  // Match score (0-100)
+  reason      String?  // Brief reason for the match
+  createdAt   DateTime @default(now())
+
+  // Relations
+  item        Item     @relation(fields: [itemId], references: [id])
+}
+
+// Notification model - Database-backed notifications
+model Notification {
+  id          String   @id @default(uuid())
+  userId      String   // recipient user
+  type        String   // e.g., "new_match", "claim_approved", "recovery_completed"
+  title       String   // Notification title
+  message     String   // Notification message
+  relatedId   String?  // ID of related item, claim, etc.
+  read        Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  // Relations
+  user        User     @relation(fields: [userId], references: [id])
+}
+
+// VerificationRecord model - Secure verification records for recovery
+model VerificationRecord {
+  id          String   @id @default(uuid())
+  itemId      String   // Associated item
+  codeHash    String   // Secure hash of the one-time collection code
+  expiresAt   DateTime // Code expiry time
+  attempts    Integer  @default(0)
+  maxAttempts Integer  @default(3)
+  used        Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  // Relations
+  item        Item     @relation(fields: [itemId], references: [id])
+}
+
+// HandoverRecord model - Permanent handover records for recovered items
+model HandoverRecord {
+  id          String   @id @default(uuid())
+  itemId      String   // Recovered item
+  codeHash    String   // Hash of the code used
+  verifiedBy  String   // Admin who verified
+  recipient   String   // Who collected the item
+  collectedAt DateTime?
+  status      String   @default("completed") // completed, cancelled
+  createdAt   DateTime @default(now())
+
+  // Relations
+  item        Item     @relation(fields: [itemId], references: [id])
+}
+
+// AuditLog model - Audit trail for all important actions
+model AuditLog {
+  id          String   @id @default(uuid())
+  userId      String?  // User who performed the action (null for system)
+  action      String   // e.g., "claim_approved", "item_recovered"
+  targetId    String   // ID of the affected resource
+  targetType  String   // e.g., "claim", "item"
+  details     String?  // Additional details
+  ipAddress   String?  // IP address of the actor
+  userAgent   String?  // User agent of the actor
+  createdAt   DateTime @default(now())
+
+  // Index for performance
+  @@index([createdAt])
+}
+
+// Extension for audit log created_at index
+model CreatedAtIndex {
+  createdAt DateTime
+}
+
+// Setup for unique constraint on claims
+// This ensures no student can have two active (non-cancelled) claims on the same item
