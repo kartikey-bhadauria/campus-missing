@@ -1,3 +1,4 @@
+"use client"
 import React, { useEffect, useState } from "react"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
@@ -6,7 +7,6 @@ import { useRouter } from "next/navigation"
 export default function StudentDashboard() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const pathname = usePathname()
 
   // Check authentication
   useEffect(() => {
@@ -16,13 +16,10 @@ export default function StudentDashboard() {
     }
   }, [router])
 
-  const [reports, setReports] = useState<{
-    id: string
-    type: "lost" | "found"
-    itemName: string
-    status: string
-    createdAt: string
-  }[]>([])
+  const [reports, setReports] = useState([
+    { id: "1", type: "lost", itemName: "Laptop", status: "active", createdAt: "2024-01-15" },
+    { id: "2", type: "found", itemName: "Phone", status: "pending", createdAt: "2024-01-16" },
+  ])
 
   useEffect(() => {
     // Fetch reports from API
@@ -88,7 +85,6 @@ export default function StudentDashboard() {
             <div className="text-3xl font-bold text-[--accent]">{reports.length}</div>
             <div className="text-zinc-400 text-sm">Total Reports</div>
           </div>
-          {/* More stats can be added */}
         </div>
 
         {/* Reports list */}
@@ -98,7 +94,7 @@ export default function StudentDashboard() {
           </h2>
           {reports.length === 0 && (
             <p className="text-zinc-500">
-              No reports yet. {" "}
+              No reports yet.{" "}
               <Link
                 href="/student/report-lost"
                 className="font-medium text-[--accent] underline"

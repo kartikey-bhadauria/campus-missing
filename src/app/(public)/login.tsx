@@ -1,3 +1,4 @@
+"use client"
 import Image from "next/image"
 import Link from "next/link"
 import { useState } from "react"
@@ -20,7 +21,6 @@ export default function LoginPage() {
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.message || "Login failed")
-      // Store session
       localStorage.setItem("token", data.token)
       router.push("/student/dashboard")
     } catch (err: any) {
@@ -71,9 +71,9 @@ export default function LoginPage() {
         </form>
 
         <p className="mt-6 text-sm text-zinc-400 text-center">
-          <Link href="/register" className="font-medium underline hover:text-[--accent]">
+          <a href="/student/register" className="font-medium underline hover:text-[--accent]">
             Don't have an account? Register
-          </Link>
+          </a>
         </p>
       </div>
     </div>

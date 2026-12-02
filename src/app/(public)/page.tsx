@@ -1,11 +1,21 @@
+"use client"
 import Image from "next/image"
 import Link from "next/link"
 import { useSearchParams } from "next/navigation"
 import { useEffect } from "react"
+import { useRouter } from "next/navigation"
 
 export default function Home() {
+  const router = useRouter()
   const searchParams = useSearchParams()
-  const query = Object.fromEntries(searchParams.entries())
+
+  useEffect(() => {
+    // Check if user is already authenticated
+    const token = localStorage.getItem("token")
+    if (token) {
+      router.push("/student/dashboard")
+    }
+  }, [router])
 
   return (
     <div className="min-h-screen bg-gray-900 text-white">
@@ -20,12 +30,12 @@ export default function Home() {
 
       <main className="flex flex-col items-center justify-center py-24 px-6">
         <h1 className="text-5xl font-bold text-[--accent] tracking-tighter mb-6">
-          Find Your Missing Items
-        </h1>
-        <p className="text-2xl text-zinc-400 max-w-2xl mb-12 leading-relaxed">
-          A comprehensive Lost & Found Management System for Lloyd Institute of
-          Management and Technology students.
-        </p>
+                  Find Your Missing Items
+                </h1>
+                <p className="text-2xl text-zinc-400 max-w-2xl mb-12 leading-relaxed">
+                  A comprehensive Lost & Found Management System for Lloyd Institute of
+                  Management and Technology students.
+                </p>
 
         <div className="flex flex-col sm:flex-row gap-4 md:gap-6">
           <Link

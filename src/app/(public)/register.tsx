@@ -1,3 +1,4 @@
+"use client"
 import Image from "next/image"
 import Link from "next/link"
 import { useState } from "react"
@@ -7,7 +8,6 @@ export default function RegisterPage() {
   const [name, setName] = useState("")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
-  const [role, setRole] = useState("student")
   const router = useRouter()
   const [error, setError] = useState<string | null>(null)
 
@@ -18,7 +18,7 @@ export default function RegisterPage() {
       const res = await fetch("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ name, email, password, role }),
+        body: JSON.stringify({ name, email, password, role: "student" }),
       })
       const data = await res.json()
       if (!res.ok) throw new Error(data.message || "Registration failed")
@@ -73,18 +73,6 @@ export default function RegisterPage() {
             />
           </div>
 
-          <div>
-            <label className="block text-sm font-medium mb-2">Role</label>
-            <select
-              value={role}
-              onChange={(e) => setRole(e.target.value)}
-              className="w-full bg-[--onix] border border-zinc-600 rounded-md px-4 py-3 text-white focus:outline-none focus:border-[--accent] transition-colors"
-            >
-              <option value="student">Student</option>
-              <option value="admin">Admin</option>
-            </select>
-          </div>
-
           <button
             type="submit"
             className="w-full bg-[--accent] text-white font-medium py-3 rounded-md hover:opacity-90 transition-opacity"
@@ -94,7 +82,7 @@ export default function RegisterPage() {
         </form>
 
         <p className="mt-6 text-sm text-zinc-400 text-center">
-          Already have an account? <Link href="/student/login" className="font-medium underline hover:text-[--accent]">Login</Link>
+          Already have an account? <a href="/student/login" className="font-medium underline hover:text-[--accent]">Login</a>
         </p>
       </div>
     </div>
